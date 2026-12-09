@@ -6,44 +6,48 @@ document.addEventListener('DOMContentLoaded', () => {
     const mobile = window.matchMedia('(max-width: 768px)');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const sheet = new Image();
-    // The sheet contains the intro followed by the idle, in rows of eight.
-    const COLUMNS = 8;
-    const INTRO_FRAMES = 40;
-    const IDLE_FRAMES = 20;
-    const FPS = 8;
     const { width, height } = canvas;
 
+    let animation;
     let frame = 0;
     let timer;
 
     function drawFrame(index) {
-        const x = (index % COLUMNS) * width;
-        const y = Math.floor(index / COLUMNS) * height;
         context.clearRect(0, 0, width, height);
-        context.drawImage(sheet, x, y, width, height, 0, 0, width, height);
+        const tile = animation.frames[index];
+        if (!tile) return;
+        const [x, y, tileWidth, tileHeight, left, top] = tile;
+        context.drawImage(sheet, x, y, tileWidth, tileHeight, left, top, tileWidth, tileHeight);
+    }
+
+    async function loadAnimation() {
+        sheet.src = 'img/wizard-mobile-hd.webp';
+        await sheet.decode();
+        const metadata = document.getElementById('mobile-wizard-frames');
+        animation = JSON.parse(metadata.textContent);
+        syncPlayback();
     }
 
     function syncPlayback() {
         window.clearInterval(timer);
         if (!mobile.matches || document.hidden) return;
 
-        if (!sheet.src) sheet.src = 'img/wizard-mobile.png';
-        if (!sheet.naturalWidth) return;
+        if (!sheet.src) void loadAnimation().catch(() => {});
+        if (!animation) return;
 
         if (reducedMotion.matches) {
-            drawFrame(INTRO_FRAMES - 1);
+            drawFrame(animation.idleStart - 1);
             return;
         }
 
         drawFrame(frame);
         timer = window.setInterval(() => {
             frame += 1;
-            if (frame === INTRO_FRAMES + IDLE_FRAMES) frame = INTRO_FRAMES;
+            if (frame === animation.frames.length) frame = animation.idleStart;
             drawFrame(frame);
-        }, 1000 / FPS);
+        }, 1000 / animation.fps);
     }
 
-    sheet.addEventListener('load', syncPlayback);
     mobile.addEventListener('change', syncPlayback);
     reducedMotion.addEventListener('change', syncPlayback);
     document.addEventListener('visibilitychange', syncPlayback);
