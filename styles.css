@@ -130,36 +130,8 @@ body::-webkit-scrollbar {
     color: rgba(0, 0, 0, 0.32);
 }
 
-.mobile-ascii-artifact {
+.mobile-wizard {
     display: none;
-    position: relative;
-}
-
-.mobile-ascii-source {
-    position: absolute;
-    width: 0;
-    height: 0;
-    opacity: 0;
-    pointer-events: none;
-    z-index: 0;
-}
-
-.mobile-ascii-output {
-    margin: 0;
-    display: block;
-    width: max-content;
-    max-width: 100%;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
-    font-size: clamp(4.2px, 1.38vw, 6.4px);
-    line-height: 0.62;
-    letter-spacing: -0.045em;
-    font-weight: 500;
-    white-space: pre;
-    text-align: left;
-    position: relative;
-    z-index: 1;
-    text-rendering: geometricPrecision;
-    -webkit-font-smoothing: antialiased;
 }
 
 /* ─── Sidebar ─── */
@@ -246,21 +218,18 @@ b {
         font-size: 9px;
     }
 
-    .mobile-ascii-artifact {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        width: 100%;
-        min-height: min(82vw, 320px);
-        margin-top: clamp(12px, 2.4vh, 20px);
-        margin-bottom: 0;
+    .mobile-wizard {
+        display: block;
+        align-self: center;
+        width: min(100%, 300px);
+        height: auto;
+        min-height: min(28dvh, 108px);
+        max-height: min(44dvh, 310px);
+        margin-top: auto;
+        margin-bottom: calc(-1 * var(--frame-content-gap-mobile));
+        object-fit: contain;
+        object-position: center bottom;
         pointer-events: none;
-        opacity: 1;
-        flex-shrink: 0;
-    }
-
-    .mobile-ascii-output {
-        font-size: clamp(4.6px, 1.55vw, 7px);
     }
 
     .sidebar {
@@ -277,7 +246,9 @@ b {
         text-align: left;
         border: 1px solid rgba(0, 0, 0, 0.18);
         box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
-        overflow: hidden;
+        overflow-x: hidden;
+        overflow-y: auto;
+        scrollbar-width: none;
     }
 
     .name {
@@ -293,8 +264,7 @@ b {
         text-align: left;
         display: flex;
         flex-direction: column;
-        flex: 1;
-        min-height: 0;
+        flex: 0 0 auto;
     }
 
     .mobile-experiences {

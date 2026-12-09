@@ -1,245 +1,53 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const sourceVideo = document.getElementById('mobile-ascii-video');
-    const sourceImg = document.getElementById('mobile-ascii-source');
-    const outputEl = document.getElementById('mobile-ascii-output');
+    const canvas = document.getElementById('mobile-wizard');
+    const context = canvas?.getContext('2d');
+    if (!context) return;
 
-    if (!sourceImg || !outputEl) return;
+    const mobile = window.matchMedia('(max-width: 768px)');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sheet = new Image();
+    // The sheet contains the intro followed by the idle, in rows of eight.
+    const COLUMNS = 8;
+    const INTRO_FRAMES = 40;
+    const IDLE_FRAMES = 20;
+    const FPS = 8;
+    const { width, height } = canvas;
 
-    const ASCII_WIDTH = 110;
-    const ASCII_CHARACTERS = '~-*=kyuhong';
-    const LIGHT_CHARACTER = ' ';
-    const BRIGHTNESS_THRESHOLD = 228;
-    const ASPECT_RATIO_COMPENSATION = 0.9;
-    const GRAYSCALE_LEVELS = [56, 72, 88, 106, 126, 148, 172, 198];
-    const ANIMATION_SLOWDOWN = 1.50;
+    let frame = 0;
+    let timer;
 
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-
-    if (!ctx) return;
-
-    let asciiHeight = 0;
-    let rafId = null;
-    let useVideo = false;
-    let decodedFrames = [];
-    let activeFrameIndex = 0;
-    let nextFrameAt = 0;
-
-    function updateAsciiDimensions(width, height) {
-        if (!width || !height) return false;
-
-        const aspectRatio = height / width;
-        asciiHeight = Math.max(1, Math.round(ASCII_WIDTH * aspectRatio * ASPECT_RATIO_COMPENSATION));
-        canvas.width = ASCII_WIDTH;
-        canvas.height = asciiHeight;
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        return true;
+    function drawFrame(index) {
+        const x = (index % COLUMNS) * width;
+        const y = Math.floor(index / COLUMNS) * height;
+        context.clearRect(0, 0, width, height);
+        context.drawImage(sheet, x, y, width, height, 0, 0, width, height);
     }
 
-    function glyphForBrightness(brightness, x, y) {
-        if (brightness >= BRIGHTNESS_THRESHOLD) {
-            return { character: LIGHT_CHARACTER, gray: null };
-        }
+    function syncPlayback() {
+        window.clearInterval(timer);
+        if (!mobile.matches || document.hidden) return;
 
-        const darkness = 1 - Math.max(0, Math.min(1, brightness / BRIGHTNESS_THRESHOLD));
-        const grayIndex = Math.min(
-            GRAYSCALE_LEVELS.length - 1,
-            Math.floor(darkness * GRAYSCALE_LEVELS.length)
-        );
-        const characterIndex = Math.min(
-            ASCII_CHARACTERS.length - 1,
-            Math.floor(darkness * ASCII_CHARACTERS.length)
-        );
+        if (!sheet.src) sheet.src = 'img/wizard-mobile.png';
+        if (!sheet.naturalWidth) return;
 
-        return {
-            character: ASCII_CHARACTERS[(x + y + characterIndex) % ASCII_CHARACTERS.length],
-            gray: GRAYSCALE_LEVELS[grayIndex]
-        };
-    }
-
-    function renderAsciiFromSource(frameSource) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(frameSource, 0, 0, ASCII_WIDTH, asciiHeight);
-
-        const { data } = ctx.getImageData(0, 0, ASCII_WIDTH, asciiHeight);
-        let ascii = '';
-
-        for (let y = 0; y < asciiHeight; y += 1) {
-            let activeGray = null;
-            let run = '';
-
-            function flushRun() {
-                if (!run) return;
-                if (activeGray == null) {
-                    ascii += run;
-                } else {
-                    ascii += `<span style="color: rgb(${activeGray}, ${activeGray}, ${activeGray})">${run}</span>`;
-                }
-                run = '';
-            }
-
-            for (let x = 0; x < ASCII_WIDTH; x += 1) {
-                const index = (y * ASCII_WIDTH + x) * 4;
-                const alpha = data[index + 3];
-
-                if (alpha < 16) {
-                    if (activeGray !== null) {
-                        flushRun();
-                        activeGray = null;
-                    }
-                    run += LIGHT_CHARACTER;
-                    continue;
-                }
-
-                const red = data[index];
-                const green = data[index + 1];
-                const blue = data[index + 2];
-                const brightness = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-                const glyph = glyphForBrightness(brightness, x, y);
-
-                if (glyph.gray !== activeGray) {
-                    flushRun();
-                    activeGray = glyph.gray;
-                }
-
-                run += glyph.character;
-            }
-
-            flushRun();
-
-            if (y < asciiHeight - 1) {
-                ascii += '\n';
-            }
-        }
-
-        outputEl.innerHTML = ascii;
-    }
-
-    function renderAsciiFrame(now) {
-        if (!asciiHeight) {
-            rafId = requestAnimationFrame(renderAsciiFrame);
+        if (reducedMotion.matches) {
+            drawFrame(INTRO_FRAMES - 1);
             return;
         }
 
-        if (useVideo && sourceVideo && sourceVideo.readyState >= 2 && sourceVideo.videoWidth > 0) {
-            renderAsciiFromSource(sourceVideo);
-        } else if (decodedFrames.length > 0) {
-            if (nextFrameAt === 0) {
-                nextFrameAt = now + decodedFrames[0].durationMs;
-            } else {
-                while (now >= nextFrameAt) {
-                    activeFrameIndex = (activeFrameIndex + 1) % decodedFrames.length;
-                    nextFrameAt += decodedFrames[activeFrameIndex].durationMs;
-                }
-            }
-
-            renderAsciiFromSource(decodedFrames[activeFrameIndex].image);
-        } else if (sourceImg.complete && sourceImg.naturalWidth) {
-            renderAsciiFromSource(sourceImg);
-        }
-
-        rafId = requestAnimationFrame(renderAsciiFrame);
+        drawFrame(frame);
+        timer = window.setInterval(() => {
+            frame += 1;
+            if (frame === INTRO_FRAMES + IDLE_FRAMES) frame = INTRO_FRAMES;
+            drawFrame(frame);
+        }, 1000 / FPS);
     }
 
-    // Prefer MP4 on mobile Safari because animated GIF frame sampling is less reliable there.
-    async function prepareVideoSource() {
-        if (!sourceVideo) return false;
-        if (!sourceVideo.canPlayType('video/mp4')) return false;
-
-        sourceVideo.muted = true;
-        sourceVideo.loop = true;
-        sourceVideo.playsInline = true;
-        sourceVideo.playbackRate = 1 / ANIMATION_SLOWDOWN;
-
-        if (sourceVideo.readyState < 2 || !sourceVideo.videoWidth) {
-            await new Promise((resolve) => {
-                let settled = false;
-
-                function finish() {
-                    if (settled) return;
-                    settled = true;
-                    sourceVideo.removeEventListener('loadeddata', finish);
-                    sourceVideo.removeEventListener('canplay', finish);
-                    sourceVideo.removeEventListener('error', finish);
-                    resolve();
-                }
-
-                sourceVideo.addEventListener('loadeddata', finish, { once: true });
-                sourceVideo.addEventListener('canplay', finish, { once: true });
-                sourceVideo.addEventListener('error', finish, { once: true });
-                setTimeout(finish, 1500);
-            });
-        }
-
-        try {
-            await sourceVideo.play();
-        } catch {}
-
-        if (!sourceVideo.videoWidth || sourceVideo.readyState < 2) return false;
-
-        useVideo = true;
-        decodedFrames = [];
-        activeFrameIndex = 0;
-        nextFrameAt = 0;
-        return updateAsciiDimensions(sourceVideo.videoWidth, sourceVideo.videoHeight);
-    }
-
-    async function decodeGifFrames() {
-        if (!('ImageDecoder' in window)) return false;
-
-        try {
-            const response = await fetch(sourceImg.currentSrc || sourceImg.src);
-            const imageData = await response.arrayBuffer();
-            const mimeType = response.headers.get('content-type') || 'image/gif';
-            const decoder = new ImageDecoder({ data: imageData, type: mimeType, preferAnimation: true });
-            await decoder.tracks.ready;
-
-            const track = decoder.tracks.selectedTrack;
-            const width = track?.codedWidth || sourceImg.naturalWidth;
-            const height = track?.codedHeight || sourceImg.naturalHeight;
-            if (!updateAsciiDimensions(width, height)) return false;
-
-            const frameCount = track?.frameCount || 1;
-            const frames = [];
-
-            for (let frameIndex = 0; frameIndex < frameCount; frameIndex += 1) {
-                const result = await decoder.decode({ frameIndex });
-                frames.push({
-                    image: result.image,
-                    durationMs: Math.max(20, Math.round(((result.image.duration || 100000) / 1000) * ANIMATION_SLOWDOWN))
-                });
-            }
-
-            decodedFrames = frames;
-            activeFrameIndex = 0;
-            nextFrameAt = 0;
-            return decodedFrames.length > 0;
-        } catch {
-            decodedFrames = [];
-            return false;
-        }
-    }
-
-    async function startAsciiAnimation() {
-        useVideo = await prepareVideoSource();
-
-        if (!useVideo) {
-            if (!updateAsciiDimensions(sourceImg.naturalWidth, sourceImg.naturalHeight)) return;
-            await decodeGifFrames();
-        }
-
-        if (rafId !== null) cancelAnimationFrame(rafId);
-        rafId = requestAnimationFrame(renderAsciiFrame);
-    }
-
-    if (sourceImg.complete) {
-        void startAsciiAnimation();
-    } else {
-        sourceImg.addEventListener('load', () => {
-            void startAsciiAnimation();
-        }, { once: true });
-    }
+    sheet.addEventListener('load', syncPlayback);
+    mobile.addEventListener('change', syncPlayback);
+    reducedMotion.addEventListener('change', syncPlayback);
+    document.addEventListener('visibilitychange', syncPlayback);
+    syncPlayback();
 });
 
 document.addEventListener('DOMContentLoaded', () => {
