@@ -267,53 +267,43 @@ b {
         flex: 0 0 auto;
     }
 
+    .bio-google-summary {
+        display: none;
+    }
+
     .mobile-experiences {
         display: block;
-        margin-top: 10px;
+        margin-top: 12px;
     }
 
-    .mobile-experiences-title {
+    .bio .mobile-experiences-title {
+        margin-bottom: 4px;
         font-size: 11px;
         letter-spacing: 0.04em;
-        text-transform: lowercase;
         color: rgba(0, 0, 0, 0.5);
-        margin-bottom: 8px;
     }
 
-    .mobile-experiences p {
+    .bio .mobile-experience-label {
+        font-size: clamp(12px, 3.33vw, 13px);
+        color: rgba(0, 0, 0, 0.7);
         margin-bottom: 4px;
+        line-height: 1.35;
     }
 
-    .mobile-experience-label {
-        font-size: 13px;
-        color: rgba(0, 0, 0, 0.88);
-        margin-bottom: 2px;
-        line-height: 1.25;
+    .mobile-experience-separator {
+        color: rgba(0, 0, 0, 0.36);
     }
 
-    .mobile-experience-sub {
-        font-size: 11px;
-        color: rgba(0, 0, 0, 0.45);
-        line-height: 1.3;
-    }
-
-    .mobile-experiences .cv-role-list {
-        margin-top: 4px;
-    }
-
-    .mobile-experiences .cv-role {
-        padding: 3px 0;
-    }
-
-    .mobile-experiences .cv-role-list::before {
-        top: calc(3px + 4px + var(--marker-size) / 2);
-        bottom: calc(3px + 4px + var(--marker-size) / 2);
-    }
-
-    .mobile-experiences .mobile-experience-sub {
+    .bio .mobile-experience-sub {
         margin-bottom: 0;
+        font-size: 12px;
+        color: rgba(0, 0, 0, 0.54);
+        line-height: 1.45;
     }
 
+    .mobile-research-topic {
+        white-space: nowrap;
+    }
 }
 
 @media (max-width: 600px) {
